@@ -205,6 +205,23 @@ class TestReplacement:
         assert result[0].objectives[0] == 5.0
         assert result[1].objectives[0] == 10.0
 
+    def test_should_preserve_parent_list_when_replacing_elitist_population(
+        self, sphere_problem, mutation, termination
+    ) -> None:
+        algorithm = _build_algorithm(
+            sphere_problem, mutation, termination, mu=2, lambda_=2, elitist=True
+        )
+        first, second = _make_solution(10.0), _make_solution(20.0)
+        better, worse = _make_solution(5.0), _make_solution(15.0)
+        parents, offspring = [first, second], [worse, better]
+
+        result = algorithm.replacement(parents, offspring)
+
+        assert len(parents) == len(offspring) == 2
+        assert parents[0] is first and parents[1] is second
+        assert offspring[0] is worse and offspring[1] is better
+        assert result[0] is better and result[1] is first
+
     def test_should_pool_contains_only_offspring_when_replacement(
         self, sphere_problem, mutation, termination
     ) -> None:

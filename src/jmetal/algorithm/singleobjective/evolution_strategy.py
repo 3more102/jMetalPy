@@ -82,7 +82,7 @@ class EvolutionStrategy(EvolutionaryAlgorithm[S, R]):
         population_pool = []
 
         if self.elitist:
-            population_pool = population
+            population_pool = population.copy()
             population_pool.extend(offspring_population)
         else:
             population_pool.extend(offspring_population)
