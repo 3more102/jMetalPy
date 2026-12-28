@@ -387,3 +387,119 @@ class TestNormalizationEdgeCases(TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestIntegerNormalization(TestCase):
+    def test_should_preserve_signed_range(self) -> None:
+        front = np.array([[-100], [0], [100]], dtype=np.int8)
+        reference = np.array([[-100], [100]], dtype=np.int8)
+
+        for method in ("minmax", "reference_only"):
+            with self.subTest(method=method):
+                norm_front, norm_ref = normalize_fronts(front, reference, method=method)
+                np.testing.assert_allclose(norm_front, [[0], [0.5], [1]])
+                np.testing.assert_allclose(norm_ref, [[0], [1]])
+
+        np.testing.assert_allclose(
+            normalize_front(front, reference[0], reference[1]), [[0], [0.5], [1]]
+        )
+        np.testing.assert_allclose(normalize_to_unit_hypercube(front), [[0], [0.5], [1]])
+
+    def test_should_preserve_unsigned_out_of_bounds(self) -> None:
+        front = np.array([[0, 0], [250, 250]], dtype=np.uint8)
+        reference = np.array([[100, 100], [200, 100]], dtype=np.uint8)
+        expected = [[-1, -100], [1.5, 150]]
+
+        norm_front, norm_ref = normalize_fronts(front, reference)
+        np.testing.assert_allclose(norm_front, expected)
+        np.testing.assert_allclose(norm_ref, [[0, 0], [1, 0]])
+        np.testing.assert_allclose(normalize_front(front, reference[0], reference[1]), expected)
+
+    def test_should_preserve_large_integer_offsets(self) -> None:
+        base = 2**60
+        front = np.array([[base], [base + 1], [base + 2]], dtype=np.int64)
+        reference = np.array([[base], [base + 2]], dtype=np.int64)
+
+        for method in ("minmax", "reference_only"):
+            norm_front, norm_ref = normalize_fronts(front, reference, method=method)
+            np.testing.assert_allclose(norm_front, [[0], [0.5], [1]])
+            np.testing.assert_allclose(norm_ref, [[0], [1]])
+        np.testing.assert_allclose(
+            normalize_front(front, reference[0], reference[1]), [[0], [0.5], [1]]
+        )
+
+    def test_should_preserve_full_signed_integer_range(self) -> None:
+        front = np.array([[-(2**63)], [0], [2**63 - 1]], dtype=np.int64)
+        reference = front[[0, 2]]
+        for method in ("minmax", "reference_only"):
+            norm_front, norm_ref = normalize_fronts(front, reference, method=method)
+            np.testing.assert_allclose(norm_front, [[0], [0.5], [1]])
+            np.testing.assert_allclose(norm_ref, [[0], [1]])
+        np.testing.assert_allclose(
+            normalize_front(front, reference[0], reference[1]), [[0], [0.5], [1]]
+        )
+
+    def test_should_preserve_full_unsigned_integer_range(self) -> None:
+        front = np.array([[0], [2**63], [2**64 - 1]], dtype=np.uint64)
+        reference = front[[1, 2]]
+        expected = [[-(2**63) / (2**63 - 1)], [0], [1]]
+        norm_front, norm_ref = normalize_fronts(front, reference, method="reference_only")
+        np.testing.assert_allclose(norm_front, expected)
+        np.testing.assert_allclose(norm_ref, [[0], [1]])
+        np.testing.assert_allclose(normalize_front(front, reference[0], reference[1]), expected)
+
+    def test_should_preserve_list_bounds(self) -> None:
+        front = np.array([[10], [20]], dtype=np.int8)
+        np.testing.assert_allclose(normalize_front(front, [0], [20]), [[0.5], [1]])
+
+    def test_should_preserve_mixed_integer_widths(self) -> None:
+        front = np.array([[0], [1]], dtype=np.int32)
+        reference = np.array([[-(2**63)], [2**63 - 1]], dtype=np.int64)
+
+        for method in ("reference_only", "minmax"):
+            with self.subTest(method=method):
+                norm_front, norm_ref = normalize_fronts(front, reference, method=method)
+                np.testing.assert_allclose(norm_front, [[0.5], [0.5]])
+                np.testing.assert_allclose(norm_ref, [[0], [1]])
+        np.testing.assert_allclose(
+            normalize_front(front, reference[0], reference[1]), [[0.5], [0.5]]
+        )
+
+    def test_should_preserve_mixed_signed_and_unsigned_widths(self) -> None:
+        front = np.array([[0], [1]], dtype=np.int32)
+        reference = np.array([[2**64 - 2], [2**64 - 1]], dtype=np.uint64)
+
+        expected = [[-(2**64 - 2)], [-(2**64 - 3)]]
+        norm_front, norm_ref = normalize_fronts(front, reference)
+        np.testing.assert_allclose(norm_front, np.asarray(expected, dtype=float))
+        np.testing.assert_allclose(norm_ref, [[0], [1]])
+        np.testing.assert_allclose(
+            normalize_front(front, reference[0], reference[1]), np.asarray(expected, dtype=float)
+        )
+
+    def test_should_preserve_mixed_bound_widths(self) -> None:
+        front = np.array([[0], [1]], dtype=np.int32)
+        minimum = np.array([-(2**31)], dtype=np.int32)
+        maximum = np.array([2**64 - 1], dtype=np.uint64)
+        expected = [[2**31 / (2**64 - 1 + 2**31)], [(2**31 + 1) / (2**64 - 1 + 2**31)]]
+        np.testing.assert_allclose(normalize_front(front, minimum, maximum), expected, atol=0)
+
+    def test_should_preserve_float_and_mixed_float_inputs(self) -> None:
+        front = np.array([[2.5], [3.5]], dtype=np.float32)
+        reference = np.array([[2], [4]], dtype=np.int64)
+        for method in ("reference_only", "minmax"):
+            with self.subTest(method=method):
+                norm_front, norm_ref = normalize_fronts(front, reference, method=method)
+                np.testing.assert_allclose(norm_front, [[0.25], [0.75]])
+                np.testing.assert_allclose(norm_ref, [[0], [1]])
+        np.testing.assert_allclose(
+            normalize_front(front, reference[0], reference[1]), [[0.25], [0.75]]
+        )
+
+    def test_should_preserve_mixed_float_nan_minmax_behavior(self) -> None:
+        front = np.array([[1], [2]], dtype=np.int64)
+        reference = np.array([[0.0], [np.nan]], dtype=np.float64)
+        # Existing minmax behavior treats an undefined range as zero.
+        norm_front, norm_ref = normalize_fronts(front, reference, method="minmax")
+        np.testing.assert_array_equal(norm_front, [[0.0], [0.0]])
+        np.testing.assert_array_equal(norm_ref, [[0.0], [0.0]])
