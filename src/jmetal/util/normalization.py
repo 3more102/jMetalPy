@@ -15,6 +15,26 @@ from jmetal.core.solution import Solution
 NormalizationMethod = Literal["minmax", "zscore", "reference_only"]
 
 
+def _widen_integer_arrays(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Promote integer operands together before range and offset subtraction."""
+    converted = tuple(np.asarray(array) for array in arrays)
+    # int64 holds every difference between 32-bit integer values. If any
+    # integer operand is 64-bit, all integer operands must use Python integers
+    # to avoid both overflow and NumPy's narrowing scalar promotion rules.
+    dtype = (
+        object
+        if any(
+            np.issubdtype(array.dtype, np.integer) and array.dtype.itemsize > 4
+            for array in converted
+        )
+        else np.int64
+    )
+    return tuple(
+        array.astype(dtype, copy=False) if np.issubdtype(array.dtype, np.integer) else array
+        for array in converted
+    )
+
+
 def normalize_fronts(
     front: np.ndarray, reference_front: np.ndarray, method: NormalizationMethod = "reference_only"
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -58,6 +78,13 @@ def normalize_fronts(
     number_of_objectives = front.shape[1]
     normalized_front = np.zeros_like(front, dtype=np.float64)
     normalized_reference_front = np.zeros_like(reference_front, dtype=np.float64)
+
+    if (
+        method == "minmax"
+        and np.issubdtype(front.dtype, np.integer)
+        and np.issubdtype(reference_front.dtype, np.integer)
+    ) or (method == "reference_only" and np.issubdtype(reference_front.dtype, np.integer)):
+        front, reference_front = _widen_integer_arrays(front, reference_front)
 
     if method == "minmax":
         # Use global min/max across both fronts
@@ -158,6 +185,8 @@ def normalize_front(
     if not (front.shape[1] == len(bounds_min) == len(bounds_max)):
         raise ValueError("Dimension mismatch between front and bounds")
 
+    if np.issubdtype(np.asarray(bounds_min).dtype, np.integer):
+        front, bounds_min, bounds_max = _widen_integer_arrays(front, bounds_min, bounds_max)
     normalized_front = np.zeros_like(front, dtype=np.float64)
     number_of_objectives = front.shape[1]
 
