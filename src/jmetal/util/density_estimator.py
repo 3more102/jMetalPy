@@ -109,6 +109,11 @@ class KNearestNeighborDensityEstimator(DensityEstimator[list[S]]):
     def compute_density_estimator(self, solutions: list[S]):
         solutions_size = len(solutions)
         if solutions_size <= self.k:
+            # There is no k-th neighbor in this population. Discard values
+            # from an earlier computation without changing other attributes.
+            self.distance_matrix = np.empty((0, 0))
+            for solution in solutions:
+                solution.attributes.pop("knn_density", None)
             return
 
         # Extract objectives as a 2D numpy array for vectorized operations
