@@ -175,8 +175,8 @@ class DistanceCalculator:
         """
         Calculate squared Euclidean distance matrix using vectorized operations.
 
-        Uses broadcasting and matrix operations for optimal performance.
-        Formula: ||a-b||² = ||a||² + ||b||² - 2⟨a,b⟩
+        Uses pairwise coordinate differences, avoiding cancellation when points
+        share a large common offset.
 
         Args:
             points: 2D array of points (n_points, n_dimensions)
@@ -184,25 +184,7 @@ class DistanceCalculator:
         Returns:
             numpy.ndarray: Symmetric squared distance matrix
         """
-        # Calculate squared norms for each point
-        squared_norms = numpy.sum(points**2, axis=1)
-
-        # Calculate dot products matrix
-        dot_products = numpy.dot(points, points.T)
-
-        # Use broadcasting to create distance matrix
-        # ||a-b||² = ||a||² + ||b||² - 2⟨a,b⟩
-        distance_matrix = (
-            squared_norms[:, numpy.newaxis] + squared_norms[numpy.newaxis, :] - 2 * dot_products
-        )
-
-        # Ensure diagonal is exactly zero (numerical precision)
-        numpy.fill_diagonal(distance_matrix, 0.0)
-
-        # Ensure non-negative distances (numerical precision)
-        distance_matrix = numpy.maximum(distance_matrix, 0.0)
-
-        return distance_matrix
+        return distance.cdist(points, points, metric="sqeuclidean")
 
     @staticmethod
     def _linf_matrix(points: numpy.ndarray) -> numpy.ndarray:
@@ -314,26 +296,8 @@ class DistanceCalculator:
             sels = np.ascontiguousarray(selected_points, dtype=np.float64)
             return _min_l2_squared_distances_numba(pts, sels)
 
-        # Fallback vectorized NumPy implementation
-        # Calculate distances from each point to each selected point
-        # points: (n_points, n_dims), selected_points: (n_selected, n_dims)
-
-        # Squared norms
-        points_norms = numpy.sum(points**2, axis=1)  # (n_points,)
-        selected_norms = numpy.sum(selected_points**2, axis=1)  # (n_selected,)
-
-        # Dot products matrix
-        dot_products = numpy.dot(points, selected_points.T)  # (n_points, n_selected)
-
-        # Distance matrix using broadcasting
-        distances = (
-            points_norms[:, numpy.newaxis] + selected_norms[numpy.newaxis, :] - 2 * dot_products
-        )
-
-        # Ensure non-negative
-        distances = numpy.maximum(distances, 0.0)
-
-        # Return minimum distance for each point
+        # Pairwise differences avoid the cancellation in the squared-norm/dot-product identity.
+        distances = distance.cdist(points, selected_points, metric="sqeuclidean")
         return numpy.min(distances, axis=1)
 
     @staticmethod
