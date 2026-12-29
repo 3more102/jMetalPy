@@ -1,5 +1,7 @@
 import unittest
 
+import pytest
+
 from jmetal.util.point import IdealPoint
 
 
@@ -37,6 +39,27 @@ class IdealPointTestCases(unittest.TestCase):
         point.update([5.0, 6.0, 1.5])
 
         self.assertEqual([0.2, 1.0, 1.5], point.point)
+
+
+class TestIdealPointDimension:
+    @pytest.mark.parametrize("vector", [[], [1.0], [1.0, 2.0], [1.0, 2.0, 3.0, 4.0]])
+    def test_should_reject_dimension_mismatch_without_changing_point(self, vector: list[float]) -> None:
+        point = IdealPoint(3)
+        point.update([4.0, 5.0, 6.0])
+
+        with pytest.raises(ValueError):
+            point.update(vector)
+
+        assert point.point == [4.0, 5.0, 6.0]
+        point.update([3.0, 7.0, 2.0])
+        assert point.point == [3.0, 5.0, 2.0]
+
+    def test_should_accept_matching_iterable(self) -> None:
+        point = IdealPoint(3)
+
+        point.update(iter([4.0, 5.0, 6.0]))
+
+        assert point.point == [4.0, 5.0, 6.0]
 
 
 if __name__ == "__main__":
