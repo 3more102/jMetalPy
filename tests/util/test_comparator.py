@@ -59,6 +59,25 @@ class DominanceComparatorTestCases(unittest.TestCase):
     def setUp(self):
         self.comparator = DominanceComparator()
 
+    def test_rejects_different_objective_dimensions(self):
+        for left, right in [
+            ([], [0]),
+            ([0], [0, 100]),
+            ([0, 2], [1, 1, 3]),
+            ([0, 0, 0], [1, 1]),
+        ]:
+            for first, second in [(left, right), (right, left)]:
+                with self.subTest(first=first, second=second):
+                    solution1 = FloatSolution([0.0], [1.0], len(first))
+                    solution2 = FloatSolution([0.0], [1.0], len(second))
+                    solution1.objectives = first
+                    solution2.objectives = second
+                    with self.assertRaisesRegex(ValueError, "same dimension"):
+                        self.comparator.compare(solution1, solution2)
+
+    def test_empty_vectors_are_equal(self):
+        self.assertEqual(0, self.comparator.dominance_test([], []))
+
     def test_should_dominance_comparator_raise_an_exception_if_the_first_solution_is_null(self):
         solution = None
         solution2 = FloatSolution([0.0, 0.0], [1.0, 1.0], 2)
