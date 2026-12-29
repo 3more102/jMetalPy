@@ -61,7 +61,7 @@ class StoppingByKeyboard(TerminationCriterion):
     def __init__(self):
         super().__init__()
         self.key_pressed = False
-        thread = threading.Thread(target=key_has_been_pressed, args=(self,))
+        thread = threading.Thread(target=key_has_been_pressed, args=(self,), daemon=True)
         thread.start()
 
     def update(self, *args, **kwargs):
