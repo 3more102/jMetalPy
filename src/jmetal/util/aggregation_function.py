@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
-from math import sqrt
+from collections.abc import Sequence
+from math import hypot
 
 from jmetal.util.point import IdealPoint
 
@@ -35,20 +36,22 @@ class PenaltyBoundaryIntersection(AggregationFunction):
         self.ideal_point = IdealPoint(dimension)
         self.theta = theta
 
-    def compute(self, vector: [], weight_vector: []) -> float:
-        d1 = d2 = nl = 0.0
+    def compute(self, vector: Sequence[float], weight_vector: Sequence[float]) -> float:
+        """Compute the PBI value without squaring unscaled weights or distances."""
+        weights = [weight_vector[i] for i in range(len(vector))]
+        scale = max((abs(weight) for weight in weights), default=0.0)
+        if scale == 0.0:
+            raise ZeroDivisionError("PBI requires a nonzero weight vector")
 
-        for i in range(len(vector)):
-            d1 += (vector[i] - self.ideal_point.point[i]) * weight_vector[i]
-            nl += pow(weight_vector[i], 2.0)
+        # A positive scaling of the weights must not change the direction.
+        # Scaling first also works when their unscaled norm exceeds float range.
+        scaled_weights = [weight / scale for weight in weights]
+        norm = hypot(*scaled_weights)
+        unit_weights = [weight / norm for weight in scaled_weights]
+        differences = [vector[i] - self.ideal_point.point[i] for i in range(len(vector))]
 
-        nl = sqrt(nl)
-        d1 = abs(d1) / nl
-
-        for i in range(len(vector)):
-            d2 += pow((vector[i] - self.ideal_point.point[i]) - d1 * (weight_vector[i] / nl), 2.0)
-        d2 = sqrt(d2)
-
+        d1 = abs(sum(diff * weight for diff, weight in zip(differences, unit_weights)))
+        d2 = hypot(*(diff - d1 * weight for diff, weight in zip(differences, unit_weights)))
         return d1 + self.theta * d2
 
     def update(self, vector: []) -> None:
