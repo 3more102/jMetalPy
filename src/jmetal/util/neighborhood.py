@@ -78,9 +78,19 @@ class WeightVectorNeighborhood(WeightNeighborhood):
 
             if Path(file_path).is_file():
                 with open(file_path) as file:
-                    for index, line in enumerate(file):
+                    row_count = 0
+                    for line in file:
+                        if row_count >= number_of_weight_vectors:
+                            raise ValueError(f"Expected {number_of_weight_vectors} weight vectors")
                         vector = [float(x) for x in line.split()]
-                        self.weight_vectors[index][:] = vector
+                        if len(vector) != weight_vector_size:
+                            raise ValueError(
+                                f"Expected {weight_vector_size} weights in row {row_count + 1}"
+                            )
+                        self.weight_vectors[row_count][:] = vector
+                        row_count += 1
+                    if row_count != number_of_weight_vectors:
+                        raise ValueError(f"Expected {number_of_weight_vectors} weight vectors")
             else:
                 raise FileNotFoundError(
                     f"Failed to initialize weights: {file_path} not found"
