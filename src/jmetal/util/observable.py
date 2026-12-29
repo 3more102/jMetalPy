@@ -36,9 +36,10 @@ class DefaultObservable(Observable):
 
 
 class TimeCounter(threading.Thread):
-    def __init__(self, delay: int, observable: Observable = DefaultObservable()):
+    def __init__(self, delay: int, observable: Observable | None = None) -> None:
+        """Create a counter with independent observers unless explicitly shared."""
         super().__init__()
-        self.observable = observable
+        self.observable = DefaultObservable() if observable is None else observable
         self.delay = delay
 
     def run(self):
