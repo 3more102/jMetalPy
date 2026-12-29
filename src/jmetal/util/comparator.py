@@ -159,6 +159,8 @@ class DominanceComparator(Comparator):
 
     @staticmethod
     def dominance_test(vector1: [float], vector2: [float]) -> int:
+        if len(vector1) != len(vector2):
+            raise ValueError("Objective vectors must have the same dimension")
         res = 0
         for a, b in zip(vector1, vector2):
             if a > b:
