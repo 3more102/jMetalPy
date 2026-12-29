@@ -194,6 +194,7 @@ class TwoDimensionalMesh(Neighborhood):
     def get_neighbors(self, index: int, solution_list: list[Solution]) -> list[Solution]:
         Check.is_not_none(solution_list)
         Check.that(len(solution_list) != 0, "The list of solutions is empty")
+        Check.that(0 <= index < self.rows * self.columns, "The index is outside the mesh")
 
         return self.__find_neighbors(solution_list, index, self.neighborhood)
 
