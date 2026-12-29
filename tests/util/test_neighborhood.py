@@ -1,6 +1,8 @@
 import unittest
+from pathlib import Path
 
 import numpy
+import pytest
 
 from jmetal.core.solution import FloatSolution
 from jmetal.util.ckecking import InvalidConditionException, NoneParameterException
@@ -294,6 +296,35 @@ class L5TestCases(unittest.TestCase):
 
         # Check that all elements in the result are from the solution list
         self.assertTrue(all(s in solution_list for s in result))
+
+
+class TestWeightFileShape:
+    @pytest.mark.parametrize(
+        "file_content",
+        [
+            "0.1 0.2 0.7\n",
+            "0.1\n0.4 0.5 0.1\n",
+            "0.1 0.2 0.7\n0.4 0.5 0.1\n0.3 0.3 0.4\n",
+            "0.1 0.2\n0.4 0.5 0.1\n",
+        ],
+    )
+    def test_should_reject_incorrect_weight_file_shape(
+        self, tmp_path: Path, file_content: str
+    ) -> None:
+        (tmp_path / "W3D_2.dat").write_text(file_content)
+
+        with pytest.raises(ValueError, match="Expected"):
+            WeightVectorNeighborhood(2, 2, 3, str(tmp_path))
+
+    def test_should_preserve_valid_weight_file(self, tmp_path: Path) -> None:
+        (tmp_path / "W3D_2.dat").write_text("0.1 0.2 0.7\n0.4 0.5 0.1\n")
+
+        neighborhood = WeightVectorNeighborhood(2, 2, 3, str(tmp_path))
+
+        numpy.testing.assert_array_equal(
+            neighborhood.weight_vectors, [[0.1, 0.2, 0.7], [0.4, 0.5, 0.1]]
+        )
+        numpy.testing.assert_array_equal(neighborhood.neighborhood, [[0, 1], [1, 0]])
 
 
 if __name__ == "__main__":
