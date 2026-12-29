@@ -58,6 +58,8 @@ class FastNonDominatedRanking(Ranking[list[S]]):
         :param solutions: Solution list.
         :param k: Number of individuals.
         """
+        # Both ranking paths report comparisons for this invocation only.
+        self.number_of_comparisons = 0
         if not solutions:
             self.ranked_sublists = []
             return self.ranked_sublists
