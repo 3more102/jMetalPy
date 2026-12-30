@@ -79,8 +79,17 @@ class RouletteWheelSelection(Selection[list[S], S]):
                 "Consider normalizing the fitness values first."
             )
 
+        if not np.all(np.isfinite(fitness_values)):
+            raise ValueError("Fitness values must be finite")
+
+        # Rescale only if summing finite weights overflowed.
+        with np.errstate(over="ignore"):
+            total_fitness = np.sum(fitness_values)
+        if not np.isfinite(total_fitness):
+            fitness_values = fitness_values / np.max(fitness_values)
+            total_fitness = np.sum(fitness_values)
+
         # If all values are zero, return a random solution
-        total_fitness = np.sum(fitness_values)
         if total_fitness <= 0:
             if self.rng is not None:
                 return front[int(self.rng.integers(0, len(front)))]
