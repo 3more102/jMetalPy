@@ -24,7 +24,7 @@ class AggregationFunction(ABC):
 
 class WeightedSum(AggregationFunction):
     def compute(self, vector: [], weight_vector: []) -> float:
-        return sum(map(lambda x, y: x * y, vector, weight_vector))
+        return sum(x * y for x, y in zip(vector, weight_vector, strict=True))
 
     def update(self, vector: []) -> None:
         pass
