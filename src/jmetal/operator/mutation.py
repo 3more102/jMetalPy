@@ -194,7 +194,8 @@ class PolynomialMutation(Mutation[FloatSolution]):
                     y += deltaq * (yu - yl)
                     # Use repair scalar API to enforce bounds / custom repair
                     y = self.repair_operator.repair_scalar(y, yl, yu)
-                    solution._variables[i] = y
+
+                solution._variables[i] = y
 
         return solution
 
