@@ -260,9 +260,10 @@ class BinarySolution(Solution[bool]):
     def __hash__(self) -> int:
         """Compute a hash value for this solution.
 
-        The hash is based on the bit pattern and objective values.
+        The hash uses the bit pattern, matching equality. As with other mutable
+        keys, do not modify the bit pattern while the solution is in a hash table.
         """
-        return hash((self._bits.tobytes(), tuple(self.objectives)))
+        return hash(self._bits.tobytes())
 
     def get_total_number_of_bits(self) -> int:
         """Get the total number of bits in the solution.
