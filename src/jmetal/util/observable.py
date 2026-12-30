@@ -30,8 +30,10 @@ class DefaultObservable(Observable):
         if self.observers:
             del self.observers[:]
 
-    def notify_all(self, *args, **kwargs):
-        for observer in self.observers:
+    def notify_all(self, *args, **kwargs) -> None:
+        # Callbacks can subscribe or unsubscribe observers during notification.
+        # Keep this notification on a snapshot; changes apply on the next one.
+        for observer in self.observers.copy():
             observer.update(*args, **kwargs)
 
 
