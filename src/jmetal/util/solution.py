@@ -56,6 +56,8 @@ def read_solutions(filename: str) -> list[FloatSolution]:
         with open(filename) as file:
             for line in file:
                 vector = [float(x) for x in line.split()]
+                if not vector:
+                    continue
 
                 solution = FloatSolution([], [], len(vector))
                 solution.objectives = vector
