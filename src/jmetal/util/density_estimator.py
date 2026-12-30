@@ -101,9 +101,12 @@ class CrowdingDistanceDensityEstimator(DensityEstimator[list[S]]):
 class KNearestNeighborDensityEstimator(DensityEstimator[list[S]]):
     """This class implements a density estimator based on the distance to the k-th nearest solution."""
 
-    def __init__(self, k: int = 1):
+    def __init__(self, k: int = 1) -> None:
+        """Initialize with a non-negative integer neighbor rank."""
         super().__init__()
-        self.k = k
+        if isinstance(k, (bool, np.bool_)) or not isinstance(k, (int, np.integer)) or k < 0:
+            raise ValueError("k must be a non-negative integer")
+        self.k = int(k)
         self.distance_matrix: np.ndarray = np.empty((0, 0))
 
     def compute_density_estimator(self, solutions: list[S]):
