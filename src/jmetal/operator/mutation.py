@@ -702,6 +702,10 @@ class CompositeMutation(Mutation[Solution]):
 
     def execute(self, solution: CompositeSolution) -> CompositeSolution:
         Check.is_not_none(solution)
+        Check.that(
+            len(solution.variables) == len(self.mutation_operators_list),
+            "The number of mutation operators must match the number of solution components",
+        )
 
         mutated_solution_components = []
         for i in range(len(solution.variables)):

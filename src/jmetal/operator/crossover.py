@@ -1378,6 +1378,12 @@ class CompositeCrossover(Crossover[CompositeSolution, CompositeSolution]):
     def execute(self, solutions: list[CompositeSolution]) -> list[CompositeSolution]:
         Check.is_not_none(solutions)
         Check.that(len(solutions) == 2, "The number of parents is not two: " + str(len(solutions)))
+        Check.that(
+            len(solutions[0].variables)
+            == len(solutions[1].variables)
+            == len(self.crossover_operators_list),
+            "The number of crossover operators must match both parents' component counts",
+        )
 
         offspring1 = []
         offspring2 = []
