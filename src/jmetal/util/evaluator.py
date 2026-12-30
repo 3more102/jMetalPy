@@ -97,15 +97,18 @@ class EvaluatorWithCache(Evaluator[S]):
                 *(cls._to_hashable(variable) for variable in value.variables),
             )
         if isinstance(value, dict):
-            return frozenset(
-                (cls._to_hashable(key), cls._to_hashable(item)) for key, item in value.items()
+            return (
+                type(value),
+                frozenset(
+                    (cls._to_hashable(key), cls._to_hashable(item)) for key, item in value.items()
+                ),
             )
         if isinstance(value, (list, tuple)):
-            return tuple(cls._to_hashable(item) for item in value)
-        if isinstance(value, set):
-            return frozenset(cls._to_hashable(item) for item in value)
+            return (type(value), tuple(cls._to_hashable(item) for item in value))
+        if isinstance(value, (set, frozenset)):
+            return (type(value), frozenset(cls._to_hashable(item) for item in value))
         if isinstance(value, Hashable):
-            return value
+            return (type(value), value)
 
         raise TypeError(f"Solution variable of type {type(value).__name__} is not hashable")
 
