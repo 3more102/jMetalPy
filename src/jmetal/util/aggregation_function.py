@@ -59,7 +59,9 @@ class Tschebycheff(AggregationFunction):
     def __init__(self, dimension: int):
         self.ideal_point = IdealPoint(dimension)
 
-    def compute(self, vector: [], weight_vector: []) -> float:
+    def compute(self, vector: list[float], weight_vector: list[float]) -> float:
+        if len(vector) != len(self.ideal_point.point) or len(vector) != len(weight_vector):
+            raise ValueError("Vector, weight vector and ideal point must have the same dimension")
         max_fun = -1.0e30
 
         for i in range(len(vector)):
